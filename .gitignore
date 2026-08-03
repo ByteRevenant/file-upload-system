@@ -1,0 +1,9 @@
+target/
+uploads/
+*.class
+.idea/
+*.iml
+.DS_Store
+
+# application.properties contains real DB and mail passwords - don't commit it
+src/main/resources/application.properties
