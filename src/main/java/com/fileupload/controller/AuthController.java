@@ -1,7 +1,9 @@
 package com.fileupload.controller;
 
 import com.fileupload.dto.ApiResponse;
+import com.fileupload.dto.ForgotPasswordRequest;
 import com.fileupload.dto.LoginRequest;
+import com.fileupload.dto.ResetPasswordRequest;
 import com.fileupload.dto.SignupRequest;
 import com.fileupload.model.User;
 import com.fileupload.service.UserService;
@@ -41,6 +43,20 @@ public class AuthController {
         session.setAttribute("username", user.getUsername());
         return ResponseEntity.ok(new ApiResponse(true, "Login successful"));
     }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<ApiResponse> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        userService.forgotPassword(request);
+        // Same message whether or not the email exists — see comment in UserService for why.
+        return ResponseEntity.ok(new ApiResponse(true, "If that email is registered, a reset link has been sent."));
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<ApiResponse> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        userService.resetPassword(request);
+        return ResponseEntity.ok(new ApiResponse(true, "Password reset successful. You can now log in."));
+    }
+
 
     @PostMapping("/logout")
     public ResponseEntity<ApiResponse> logout(HttpSession session) {

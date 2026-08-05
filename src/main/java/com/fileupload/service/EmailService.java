@@ -36,4 +36,20 @@ public class EmailService {
 
         mailSender.send(message);
     }
+
+    public void sendPasswordResetEmail(String email, String username, String token) {
+        String link = baseUrl + "/api/auth/reset-pasword?token=" + token;
+
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setFrom(fromEmail);
+        message.setTo(email);
+        message.setSubject("Reset your File Upload System account password");
+        message.setText(
+                "Hi " + username + ",\n\n" +
+                        "We received a request to reset your account password. This link expires in 30 minutes: \n" +
+                        link + "\n\n" +
+                        "If you didn't request this, you can safely ignore this email - your password won't be change."
+        );
+        mailSender.send(message);
+    }
 }

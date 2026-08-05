@@ -9,6 +9,8 @@ import org.springframework.stereotype.Repository;
 
 import java.sql.PreparedStatement;
 import java.sql.Statement;
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -74,6 +76,23 @@ public class UserRepository {
         jdbcTemplate.update("UPDATE users SET enabled = TRUE, verification_token = NULL WHERE id = ?", id);
     }
 
+    public void setResetToken(Long userId, String token, LocalDateTime expiry) {
+        jdbcTemplate.update("UPDATE users SET reset_token = ?, reset_token_expiry = ? WHERE id = ?",
+                token, Timestamp.valueOf(expiry), userId);
+    }
+
+    public Optional<User> findByResetToken(String token) {
+        List<User> results = jdbcTemplate.query("SELECT * FROM users WHERE reset_token = ?", USER_ROW_MAPPER, token);
+        return results.stream().findFirst();
+    }
+
+    public void updatePasswordAndClearResetToken(Long userId, String newHashedPassword) {
+        jdbcTemplate.update(
+                "UPDATE users SET password = ?, reset_token = NULL, reset_token_expiry = NULL WHERE id = ?",
+                newHashedPassword, userId);
+    }
+
+
     public boolean existsByEmail(String email) {
         Integer count = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM users WHERE email = ?", Integer.class, email);
         return count != null && count > 0;
@@ -83,4 +102,6 @@ public class UserRepository {
         Integer count = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM users WHERE username = ?", Integer.class, username);
         return count != null && count > 0;
     }
+
+
 }

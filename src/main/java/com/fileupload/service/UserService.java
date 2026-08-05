@@ -1,14 +1,18 @@
 package com.fileupload.service;
 
+import com.fileupload.dto.ForgotPasswordRequest;
 import com.fileupload.dto.LoginRequest;
+import com.fileupload.dto.ResetPasswordRequest;
 import com.fileupload.dto.SignupRequest;
 import com.fileupload.exception.ApiException;
 import com.fileupload.model.User;
 import com.fileupload.repository.UserRepository;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Service
@@ -65,4 +69,27 @@ public class UserService {
         }
         return user;
     }
+
+    public void forgotPassword(@Valid ForgotPasswordRequest request) {
+        userRepository.findByEmail(request.getEmail()).ifPresent(user ->
+        {
+            String token = UUID.randomUUID().toString();
+            LocalDateTime expiry = LocalDateTime.now().plusMinutes(30);
+            userRepository.setResetToken(user.getId(), token, expiry);
+            emailService.sendPasswordResetEmail(user.getEmail(), user.getUsername(), token);
+        });
+    }
+
+    public void resetPassword(ResetPasswordRequest request) {
+        User user = userRepository.findByResetToken(request.getToken())
+                .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "Invalid or expired reset token"));
+
+        if (user.getResetTokenExpiry() == null || user.getResetTokenExpiry().isBefore(LocalDateTime.now())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid or expired reset token");
+        }
+
+        String newHashedPassword = passwordEncoder.encode(request.getNewPassword());
+        userRepository.updatePasswordAndClearResetToken(user.getId(), newHashedPassword);
+    }
+
 }
