@@ -7,7 +7,6 @@ import com.fileupload.dto.SignupRequest;
 import com.fileupload.exception.ApiException;
 import com.fileupload.model.User;
 import com.fileupload.repository.UserRepository;
-import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -45,7 +44,7 @@ public class UserService {
         User saved = userRepository.save(user);
 
         // If mail sending fails, the user still exists but unverified — that's acceptable
-        // for a mini project, but in real life  retry/queue this instead of blocking signup.
+        // for a mini project, but in real life you'd retry/queue this instead of blocking signup.
         emailService.sendVerificationEmail(saved.getEmail(), saved.getUsername(), saved.getVerificationToken());
 
         return saved;
@@ -70,26 +69,47 @@ public class UserService {
         return user;
     }
 
-    public void forgotPassword(@Valid ForgotPasswordRequest request) {
-        userRepository.findByEmail(request.getEmail()).ifPresent(user ->
-        {
+    public void forgotPassword(ForgotPasswordRequest request) {
+        // Deliberately don't throw an error if the email isn't found — otherwise this endpoint
+        // lets anyone check which emails are registered, one guess at a time.
+        userRepository.findByEmail(request.getEmail()).ifPresentOrElse(user -> {
             String token = UUID.randomUUID().toString();
             LocalDateTime expiry = LocalDateTime.now().plusMinutes(30);
+            System.out.println("[FORGOT-PASSWORD] userId=" + user.getId()
+                    + " generatedToken=" + token + " expiryToWrite=" + expiry);
             userRepository.setResetToken(user.getId(), token, expiry);
+
+            // Read it straight back to prove what actually landed in the DB
+            userRepository.findById(user.getId()).ifPresent(reread ->
+                    System.out.println("[FORGOT-PASSWORD] readBackImmediately token=" + reread.getResetToken()
+                            + " expiry=" + reread.getResetTokenExpiry()));
+
             emailService.sendPasswordResetEmail(user.getEmail(), user.getUsername(), token);
-        });
+        }, () -> System.out.println("[FORGOT-PASSWORD] no user found for email=" + request.getEmail()));
     }
 
     public void resetPassword(ResetPasswordRequest request) {
-        User user = userRepository.findByResetToken(request.getToken())
-                .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "Invalid or expired reset token"));
+        String incomingToken = request.getToken() == null ? null : request.getToken().trim();
+        System.out.println("[RESET-PASSWORD] incomingToken=[" + incomingToken + "] length=" +
+                (incomingToken == null ? 0 : incomingToken.length()));
 
-        if (user.getResetTokenExpiry() == null || user.getResetTokenExpiry().isBefore(LocalDateTime.now())) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid or expired reset token");
+        User user = userRepository.findByResetToken(incomingToken)
+                .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "TOKEN_NOT_FOUND: no user matches this token"));
+
+        System.out.println("[RESET-PASSWORD] matched userId=" + user.getId()
+                + " dbToken=[" + user.getResetToken() + "] dbExpiry=" + user.getResetTokenExpiry()
+                + " now=" + LocalDateTime.now());
+
+        if (user.getResetTokenExpiry() == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "TOKEN_EXPIRY_NULL: token has no expiry set");
+        }
+        if (user.getResetTokenExpiry().isBefore(LocalDateTime.now())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    "TOKEN_EXPIRED: expiry=" + user.getResetTokenExpiry() + " now=" + LocalDateTime.now());
         }
 
         String newHashedPassword = passwordEncoder.encode(request.getNewPassword());
         userRepository.updatePasswordAndClearResetToken(user.getId(), newHashedPassword);
+        System.out.println("[RESET-PASSWORD] success for userId=" + user.getId());
     }
-
 }

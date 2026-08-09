@@ -31,6 +31,9 @@ public class UserRepository {
         u.setPassword(rs.getString("password"));
         u.setEnabled(rs.getBoolean("enabled"));
         u.setVerificationToken(rs.getString("verification_token"));
+        u.setResetToken(rs.getString("reset_token"));
+        Timestamp expiry = rs.getTimestamp("reset_token_expiry");
+        u.setResetTokenExpiry(expiry != null ? expiry.toLocalDateTime() : null);
         return u;
     };
 
@@ -52,6 +55,11 @@ public class UserRepository {
 
     public Optional<User> findByEmail(String email) {
         List<User> results = jdbcTemplate.query("SELECT * FROM users WHERE email = ?", USER_ROW_MAPPER, email);
+        return results.stream().findFirst();
+    }
+
+    public Optional<User> findById(Long id) {
+        List<User> results = jdbcTemplate.query("SELECT * FROM users WHERE id = ?", USER_ROW_MAPPER, id);
         return results.stream().findFirst();
     }
 
@@ -92,7 +100,6 @@ public class UserRepository {
                 newHashedPassword, userId);
     }
 
-
     public boolean existsByEmail(String email) {
         Integer count = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM users WHERE email = ?", Integer.class, email);
         return count != null && count > 0;
@@ -102,6 +109,4 @@ public class UserRepository {
         Integer count = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM users WHERE username = ?", Integer.class, username);
         return count != null && count > 0;
     }
-
-
 }
