@@ -60,6 +60,28 @@ Response 201:
 }
 ```
 
+## POST /api/auth/forgot-password
+Body:
+```json
+{ "email": "string" }
+```
+Response 200 (always the same, whether or not the email exists — this is intentional so the endpoint can't be used to check which emails are registered):
+```json
+{ "success": true, "message": "If that email is registered, a reset link has been sent." }
+```
+If the email exists, a reset token (valid 30 minutes) is emailed to it.
+
+## POST /api/auth/reset-password
+Body:
+```json
+{ "token": "string (from the email)", "newPassword": "string (min 6 chars)" }
+```
+Response 200:
+```json
+{ "success": true, "message": "Password reset successful. You can now log in." }
+```
+Errors: 400 if the token is invalid, already used, or expired (>30 min old).
+
 ## GET /api/files
 Requires an active session. Returns a list of the logged-in user's uploaded files (same shape as above).
 
