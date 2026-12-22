@@ -32,13 +32,13 @@ public class EmailService {
                 "Thanks for signing up. Please confirm your account by opening this link:\n" +
                 link + "\n\n" +
                 "If you didn't create this account, you can ignore this email."
-        );
+        );git
 
         mailSender.send(message);
     }
 
     public void sendPasswordResetEmail(String email, String username, String token) {
-        String link = baseUrl + "/api/auth/reset-pasword?token=" + token;
+        String link = baseUrl + "/api/auth/reset-password?token=" + token;
 
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(fromEmail);
