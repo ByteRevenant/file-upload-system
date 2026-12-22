@@ -1,4 +1,4 @@
-# API Reference (for frontend integration)
+API Reference (for frontend integration)
 
 Base URL: `http://localhost:8080`
 
