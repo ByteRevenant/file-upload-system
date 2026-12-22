@@ -4,12 +4,6 @@ uploads/
 .idea/
 *.iml
 .DS_Store
-frontend/node_modules/
-frontend/dist/
-frontend/*.local
-frontend/.env
-frontend/.vite/
-
 
 # application.properties contains real DB and mail passwords - don't commit it
 src/main/resources/application.properties
